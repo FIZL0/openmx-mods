@@ -70,6 +70,11 @@ fn the_car_pack_is_the_discs_and_openmx_reads_it() {
     assert!(vags > 0, "no engine loops");
     let json = std::fs::read_to_string(built.dir.join("mod.json")).unwrap();
     assert!(json.contains("\"engine\""), "{json}");
+    // openmx F102: the driver's four steer clips, at their PSR paths.
+    for clip in ["buggy_steer", "baja_steer", "Golf_steer", "SandRail_steer"] {
+        let mot = built.dir.join(format!("Rider/Anim/{clip}.mot"));
+        assert!(mot.is_file(), "{}", mot.display());
+    }
 }
 
 #[test]

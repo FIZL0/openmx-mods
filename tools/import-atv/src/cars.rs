@@ -13,7 +13,9 @@
 //! - **the cameras**: each car's `Cam\FC_<kind>Default.pb` and `RC_<kind>Default.pb` out of
 //!   `Cam\CameraPresets.res` ([`CAMERAS`], the names SLUS_211.04 builds from the car's class);
 //! - **the engine**: `Aud\carengine.aud`, loose on the PSR, and every sample its five car profiles'
-//!   loops name ([`ENGINE_PROFILES`]).
+//!   loops name ([`ENGINE_PROFILES`]);
+//! - **the driver's steer clips**: `Rider\Anim\<car>_steer.mot`, loose on the PSR ([`STEER_CLIPS`],
+//!   openmx F102), which openmx's rider plays in the car.
 //!
 //! `mod.json`'s `machine` is [`MACHINE`]; its `cars` lists each car once as openmx picks it: the
 //! name, the `.phy`, the chassis model and the collision object.
@@ -51,6 +53,10 @@ pub const CAMERAS: [[&str; 2]; 5] = [
 /// order (the sections are spelt as the file spells them).
 pub const ENGINE_SOUNDS: &str = "Aud\\carengine.aud";
 pub const ENGINE_PROFILES: [&str; 5] = ["buggy", "monstertruck", "baja", "golfcart", "SandRail"];
+/// The driver's steer clips, loose on the PSR as SLUS_211.04 names them (openmx F102): the buggy's,
+/// the monster truck's and the baja's (one clip), the golf cart's and the sandrail's. openmx's rider
+/// binds the car's own clip and plays it at the `.phy`'s pelvis box.
+pub const STEER_CLIPS: [&str; 4] = ["Rider\\Anim\\buggy_steer.mot", "Rider\\Anim\\baja_steer.mot", "Rider\\Anim\\Golf_steer.mot", "Rider\\Anim\\SandRail_steer.mot"];
 
 /// The archive of vehicle type `n`.
 pub fn archive(n: u32) -> String {
@@ -238,6 +244,17 @@ fn build(
             }
         }
         None => todo.push(format!("{}: not on the disc; the cars are silent", file(ENGINE_SOUNDS))),
+    }
+
+    // The driver's steer clips, loose on the PSR (openmx F102).
+    for clip in STEER_CLIPS {
+        match disc.find(clip).cloned() {
+            Some(e) => {
+                let b = disc.read(&e)?;
+                out.put(&e.name, &e.name, &b)?;
+            }
+            None => todo.push(format!("{}: not on the disc; that car's driver plays MX Unleashed's clip or the held pose", leaf_of(clip))),
+        }
     }
 
     std::fs::write(dir.join("mod.json"), mod_json(origin, &cars, &out.members, &engine, &todo)).map_err(|e| format!("{}: {e}", dir.display()))?;
